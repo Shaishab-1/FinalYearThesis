@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ভ্রমণ (Vromon) - Location Permission Prototype</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans Bengali', sans-serif; }
+    body { background-color: #f3f4f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .phone-frame {
+      width: 100%; max-width: 380px; height: 680px; background: #ffffff; border-radius: 28px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12); overflow: hidden; position: relative;
+      display: flex; flex-direction: column; border: 6px solid #1f2937;
+    }
+    .page { display: none; flex-direction: column; height: 100%; padding: 24px; }
+    .page.active { display: flex; }
+    .center-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    .app-logo {
+      width: 84px; height: 84px; background: #059669; color: #fff; border-radius: 22px;
+      display: flex; justify-content: center; align-items: center; font-size: 34px; font-weight: 700;
+      margin-bottom: 18px; box-shadow: 0 8px 20px rgba(5, 150, 105, 0.25);
+    }
+    h2 { font-size: 20px; color: #111827; margin-bottom: 8px; }
+    p.subtitle { font-size: 14px; color: #6b7280; margin-bottom: 24px; line-height: 1.5; }
+    .version-selector { width: 100%; background: #f9fafb; padding: 12px; border-radius: 14px; border: 1px solid #e5e7eb; margin-bottom: 20px; text-align: left; }
+    .version-selector label { display: block; font-size: 13px; color: #374151; margin-bottom: 8px; cursor: pointer; }
+    .btn-primary { width: 100%; background: #059669; color: white; border: none; padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-primary:hover { background: #047857; }
+    .app-header { background: #059669; color: white; margin: -24px -24px 20px -24px; padding: 20px 24px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+    .app-header h3 { font-size: 18px; font-weight: 600; }
+    .app-header span { font-size: 13px; opacity: 0.9; }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 10px; }
+    .menu-card { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 16px; padding: 18px 12px; text-align: center; cursor: pointer; transition: 0.2s; }
+    .menu-card:hover { background: #d1fae5; transform: translateY(-2px); }
+    .menu-card.disabled { background: #f9fafb; border-color: #e5e7eb; opacity: 0.6; cursor: default; }
+    .menu-card.disabled:hover { transform: none; }
+    .menu-icon { font-size: 28px; margin-bottom: 8px; }
+    .menu-title { font-size: 14px; font-weight: 600; color: #1f2937; }
+    .hint-box { margin-top: auto; background: #ecfdf5; color: #065f46; padding: 12px; border-radius: 12px; font-size: 13px; text-align: center; }
+    .dialog-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); display: none; justify-content: center; align-items: center; padding: 20px; z-index: 10; }
+    .dialog-overlay.active { display: flex; }
+    .dialog-box { background: #ffffff; width: 100%; border-radius: 24px; padding: 22px 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25); animation: popUp 0.2s ease-out; }
+    @keyframes popUp { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .dialog-icon { width: 42px; height: 42px; background: #d1fae5; color: #059669; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; margin: 0 auto 12px auto; }
+    .dialog-title { font-size: 16px; font-weight: 700; color: #111827; text-align: center; margin-bottom: 12px; line-height: 1.4; }
+    .context-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; font-size: 13.5px; color: #334155; line-height: 1.55; }
+    .context-item { margin-bottom: 8px; }
+    .context-item:last-child { margin-bottom: 0; }
+    .dialog-buttons { display: flex; flex-direction: column; gap: 8px; }
+    .btn-allow { background: #059669; color: #ffffff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-deny { background: #f3f4f6; color: #374151; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .result-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 18px; padding: 20px; width: 100%; margin-bottom: 20px; }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .badge.allow { background: #dcfce7; color: #166534; }
+    .badge.deny { background: #fee2e2; color: #991b1b; }
+    .time-stat { font-size: 14px; color: #4b5563; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #d1d5db; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- PAGE 1 -->
+    <div id="page1" class="page active">
+      <div class="center-content">
+        <div class="app-logo">🗺️</div>
+        <h2>ভ্রমণ (Vromon) অ্যাপ</h2>
+        <p class="subtitle">লোকেশন (Location) পারমিশন ডায়ালগ পরীক্ষার জন্য নিচের ভার্সন বেছে নিয়ে অ্যাপটি ওপেন করুন।</p>
+        <div class="version-selector">
+          <label><input type="radio" name="version" value="A" checked /> <strong>Version A:</strong> সাধারণ পারমিশন প্রম্পট</label>
+          <label><input type="radio" name="version" value="B" /> <strong>Version B:</strong> সহজ বাংলায় প্রাসঙ্গিক ব্যাখ্যা</label>
+        </div>
+        <button class="btn-primary" onclick="openApp()">ভ্রমণ অ্যাপ ওপেন করুন</button>
+      </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div id="page2" class="page">
+      <div class="app-header">
+        <h3>ভ্রমণ গাইড</h3>
+        <span>বাংলাদেশ ভ্রমণ ও হোটেল তথ্য</span>
+      </div>
+      <p style="font-size: 14px; color: #374151; margin-bottom: 10px;">
+        আপনার আশপাশের দর্শনীয় স্থান ও হোটেল দেখতে নিচের <strong>কাছাকাছি স্থান খুঁজুন</strong>-এ ক্লিক করুন:
+      </p>
+      <div class="menu-grid">
+        <div class="menu-card" onclick="triggerPermission()">
+          <div class="menu-icon">📍</div>
+          <div class="menu-title">কাছাকাছি স্থান খুঁজুন</div>
+        </div>
+        <div class="menu-card disabled">
+          <div class="menu-icon">🏨</div>
+          <div class="menu-title">হোটেল বুকিং</div>
+        </div>
+        <div class="menu-card disabled">
+          <div class="menu-icon">🚌</div>
+          <div class="menu-title">যাতায়াত রুট</div>
+        </div>
+        <div class="menu-card disabled">
+          <div class="menu-icon">⭐</div>
+          <div class="menu-title">জনপ্রিয় স্পট</div>
+        </div>
+      </div>
+      <div class="hint-box">👆 <strong>কাছাকাছি স্থান খুঁজুন</strong>-এ চাপ দিলে Location পারমিশন ডায়ালগ আসবে।</div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div id="dialogOverlay" class="dialog-overlay">
+      <div class="dialog-box">
+        <div class="dialog-icon">📍</div>
+        <div id="dialogVersionA">
+          <div class="dialog-title">“ভ্রমণ” অ্যাপটিকে আপনার ডিভাইসের লোকেশন (অবস্থান) অ্যাক্সেস করার অনুমতি দেবেন?</div>
+        </div>
+        <div id="dialogVersionB" style="display: none;">
+          <div class="dialog-title">বর্তমান অবস্থান (লোকেশন) জানার অনুমতি প্রয়োজন</div>
+          <div class="context-box">
+            <div class="context-item"><strong>• কেন চাওয়া হচ্ছে:</strong> আপনি এখন কোথায় আছেন তা বুঝে কাছাকাছি দর্শনীয় স্থান ও হোটেল দেখানোর জন্য।</div>
+            <div class="context-item"><strong>• কী তথ্য নেওয়া হতে পারে:</strong> শুধু অ্যাপটি ব্যবহারের সময় আপনার বর্তমান অবস্থান (GPS) দেখা হবে।</div>
+            <div class="context-item"><strong>• অনুমতি না দিলে:</strong> অ্যাপ নিজে থেকে আপনার অবস্থান বুঝতে পারবে না, তবে আপনি জেলার নাম লিখে তথ্য খুঁজতে পারবেন।</div>
+          </div>
+        </div>
+        <div class="dialog-buttons">
+          <button class="btn-allow" onclick="handleDecision('Allow')">অনুমতি দিন (Allow)</button>
+          <button class="btn-deny" onclick="handleDecision('Deny')">প্রত্যাখ্যান করুন (Deny)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4 -->
+    <div id="page4" class="page">
+      <div class="center-content">
+        <div class="result-card">
+          <div id="decisionBadge" class="badge"></div>
+          <h3 id="resultTitle" style="font-size: 17px; margin-bottom: 8px; color: #111827;"></h3>
+          <p id="resultDesc" style="font-size: 14px; color: #4b5563; line-height: 1.5;"></p>
+          <div class="time-stat">
+            <div><strong>নির্বাচিত ভার্সন:</strong> <span id="usedVersion"></span></div>
+            <div><strong>সিদ্ধান্ত নিতে সময় লেগেছে:</strong> <span id="timeTaken"></span> সেকেন্ড</div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="resetPrototype()">আবার শুরু করুন (Reset)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedVersion = 'A';
+    let dialogStartTime = 0;
+
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+    }
+    function openApp() {
+      const radio = document.querySelector('input[name="version"]:checked');
+      selectedVersion = radio ? radio.value : 'A';
+      showPage('page2');
+    }
+    function triggerPermission() {
+      document.getElementById('dialogVersionA').style.display = selectedVersion === 'A' ? 'block' : 'none';
+      document.getElementById('dialogVersionB').style.display = selectedVersion === 'B' ? 'block' : 'none';
+      document.getElementById('dialogOverlay').classList.add('active');
+      dialogStartTime = performance.now();
+    }
+    function handleDecision(choice) {
+      const elapsedSeconds = ((performance.now() - dialogStartTime) / 1000).toFixed(2);
+      document.getElementById('dialogOverlay').classList.remove('active');
+      const badge = document.getElementById('decisionBadge');
+      const title = document.getElementById('resultTitle');
+      const desc = document.getElementById('resultDesc');
+
+      if (choice === 'Allow') {
+        badge.className = 'badge allow';
+        badge.innerText = 'আপনি অনুমতি দিয়েছেন (Allowed)';
+        title.innerText = 'কাছাকাছি স্থান দেখানো হচ্ছে';
+        desc.innerText = 'আপনার বর্তমান অবস্থানের আশপাশের জনপ্রিয় দর্শনীয় স্থান ও হোটেলের তালিকা প্রদর্শিত হচ্ছে।';
+      } else {
+        badge.className = 'badge deny';
+        badge.innerText = 'আপনি প্রত্যাখ্যান করেছেন (Denied)';
+        title.innerText = 'লোকেশন বন্ধ রাখা হয়েছে';
+        desc.innerText = 'অ্যাপটি আপনার বর্তমান অবস্থান নেবে না। আপনি সার্চ বক্সে জেলা বা এলাকার নাম লিখে তথ্য দেখতে পারবেন।';
+      }
+      document.getElementById('usedVersion').innerText = 'Version ' + selectedVersion;
+      document.getElementById('timeTaken').innerText = elapsedSeconds;
+      showPage('page4');
+    }
+    function resetPrototype() { showPage('page1'); }
+  </script>
+</body>
+</html>
